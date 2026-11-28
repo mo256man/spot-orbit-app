@@ -1,0 +1,116 @@
+.content2-body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 16px;
+  background: darkgray;
+}
+
+.archive-session-info-wrapper {
+  margin: 4px 8px;
+  padding: 0 8px;
+  background: snow;
+}
+
+
+.archive-session-info {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 4px 16px;
+  overflow-wrap: anywhere;
+}
+
+.archive-session-info > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.archive-session-info dt {
+  flex-shrink: 0;
+  font-weight: bold;
+}
+
+.archive-session-info dt::after {
+  content: ":";
+}
+
+.archive-session-info dd {
+  min-width: 0;
+  margin: 0;
+  min-height: 1.4em;
+}
+
+.archive-table-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.archive-files-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-top: 1px solid #888;
+  border-left: 1px solid #888;
+  overflow-wrap: anywhere;
+}
+
+.archive-files-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: whitesmoke;
+  color: #222;
+}
+
+.archive-files-table tbody {
+  background: snow;
+  color: #222;
+}
+
+.archive-files-table th,
+.archive-files-table td {
+  border-right: 1px solid #888;
+  border-bottom: 1px solid #888;
+  padding: 8px;
+  text-align: left;
+}
+
+.archive-files-table th:first-child {
+  width: 60%;
+}
+
+.archive-files-table th:nth-child(2) {
+  width: 10%;
+}
+
+.archive-thumbnail {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: 120px;
+  object-fit: contain;
+}
+
+.archive-files-table tbody tr.archive-file-row {
+  cursor: pointer;
+}
+
+.archive-files-table tbody tr.archive-file-row:hover,
+.archive-files-table tbody tr.archive-file-row:focus-visible {
+  background: #e5f1ff;
+  color: #222;
+}

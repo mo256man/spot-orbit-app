@@ -1,0 +1,144 @@
+.content6-body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+}
+
+.content6-body h2,
+.map-viewer-help {
+  margin: 0;
+}
+
+.map-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.map-drawing-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  border: 1px solid #aeb6bf;
+}
+
+.map-drawing-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-drawing-toolbar button[aria-pressed="true"] {
+  background: #dcecff;
+  color: #123b70;
+  outline: 2px solid #1565c0;
+}
+
+.map-drawing-toolbar textarea {
+  width: 16em;
+  max-width: 100%;
+}
+
+.map-color-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-color-swatch {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #687481;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.map-color-swatch[aria-pressed="true"] {
+  outline: 2px solid #1565c0;
+  outline-offset: 2px;
+}
+
+.map-color-swatch:focus-visible {
+  outline: 3px solid #123b70;
+  outline-offset: 2px;
+}
+
+.map-color-swatch[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.map-color-selected {
+  background: #ffffff;
+  color: #000000;
+  border-radius: 2px;
+  font-size: 14px;
+  line-height: 16px;
+}
+
+.map-stroke-width {
+  width: 5em;
+}
+
+.map-text-editor {
+  position: absolute;
+  box-sizing: content-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: 1px dashed #1565c0;
+  background: transparent;
+  font-family: sans-serif;
+  line-height: 1;
+  white-space: pre;
+  overflow: hidden;
+  resize: none;
+  min-width: 8px;
+}
+
+.map-drawing-message {
+  margin: 0;
+  color: #b42318;
+}
+
+.map-viewer {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  overflow: hidden;
+  background: #e8ebee;
+  outline: 1px solid #aeb6bf;
+  cursor: grab;
+  touch-action: none;
+}
+
+.map-viewer:active {
+  cursor: grabbing;
+}
+
+.map-viewer[data-tool="rectangle"],
+.map-viewer[data-tool="text"],
+.map-viewer[data-tool="rectangle"]:active,
+.map-viewer[data-tool="text"]:active {
+  cursor: crosshair;
+}
+
+.map-viewer[data-tool="select"],
+.map-viewer[data-tool="select"]:active {
+  cursor: default;
+}
+
+.map-viewer-message {
+  padding: 16px;
+}

@@ -1,0 +1,39 @@
+.menu-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: top;
+  background: darkgray;
+  border-right: 2px solid #333;
+  height: 100%;
+  margin: 0;
+}
+
+.menu-btnsArea,
+.menu-LoginBtn {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+.menu-btnsArea {
+  margin-top: 20px;
+}
+
+.menuBtn {
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: large;
+  margin: 2px 8px;
+  padding: 4px 8px;
+}
+
+.menuBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.menu-LoginBtn {
+  margin-top: auto;
+  margin-bottom: 20px;
+}

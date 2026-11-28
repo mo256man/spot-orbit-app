@@ -1,0 +1,38 @@
+.map-metadata-dialog {
+  box-sizing: border-box;
+  width: min(90vw, 560px);
+  margin: auto;
+  padding: 16px;
+  border: 1px solid #888;
+  border-radius: 8px;
+  background: snow;
+  color: #222;
+}
+
+.map-metadata-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.map-metadata-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+.map-metadata-dialog label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.map-metadata-dialog input,
+.map-metadata-dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 12px;
+  font: inherit;
+}
+
+.map-metadata-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

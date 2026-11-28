@@ -1,0 +1,7 @@
+{
+  "name": "orbit",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix server start"
+  }
+}

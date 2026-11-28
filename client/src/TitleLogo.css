@@ -1,0 +1,26 @@
+.title-logo {
+  width: 120px;
+  height: 120px;
+  border: 8px solid #333;
+  background: #F7D42E;
+  box-shadow: 0 0 0 1px white;
+  border-radius: 12px;
+  font-family:'Courier New', Courier, monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  user-select: none;
+}
+
+.title-logo div:first-child {
+  font-size: 36px;
+  color: black;
+  font-weight: bold;
+}
+
+.title-logo div:last-child {
+  font-size: 30px;
+  color: black;
+}

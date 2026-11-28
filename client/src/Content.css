@@ -1,0 +1,33 @@
+.content-title-area {
+  margin-bottom: 12px;
+}
+
+.content-title {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.code {
+  display: inline-block;
+  font-size: 12px;
+  padding: 4px 8px;
+  font-family: monospace;
+  color: #ddd;
+  background: #222;
+}
+
+.content-collapsible {
+  margin-bottom: 16px;
+}
+
+.content-collapsible-summary {
+  display: inline-block;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.content-collapsible[open] > .content-collapsible-summary {
+  margin-bottom: 12px;
+}
