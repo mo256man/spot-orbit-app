@@ -20,7 +20,13 @@
   margin-top: 20px;
 }
 
+.menu-btn-wrapper {
+  position: relative;
+  display: flex;
+}
+
 .menuBtn {
+  flex: 1;
   border-radius: 4px;
   cursor: pointer;
   font-size: large;
@@ -31,6 +37,39 @@
 .menuBtn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+.menu-error-mark {
+  position: absolute;
+  top: -6px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: #d32f2f;
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 14px;
+  border-radius: 50%;
+  cursor: help;
+}
+
+.menu-error-mark:hover::after {
+  content: attr(title);
+  position: absolute;
+  bottom: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #333;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: normal;
+  z-index: 1000;
 }
 
 .menu-LoginBtn {

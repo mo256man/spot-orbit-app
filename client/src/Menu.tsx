@@ -13,6 +13,7 @@ type MenuProps = {
   showContent5: () => void
   showContent6: () => void
   login: () => void
+  equipmentImportMessage: string
 }
 
 function Menu({
@@ -24,19 +25,33 @@ function Menu({
   showContent3,
   showContent5,
   login,
+  equipmentImportMessage,
 }: MenuProps) {
+
+  const hasApiError = isLogin && !isApiAuthenticated
+  const hasEquipmentError = equipmentImportMessage === '設備データ取り込み失敗'
 
   const contentBtns = isLogin ? (
     <div className="menu-btnsArea">
-      <button className="menuBtn" type="button" onClick={showContent1} disabled={!isApiAuthenticated}>
-        SPOTデータ
-      </button>
+      <div className="menu-btn-wrapper">
+        <button className="menuBtn" type="button" onClick={showContent1} disabled={!isApiAuthenticated}>
+          SPOTデータ
+        </button>
+        {hasApiError && (
+          <span className="menu-error-mark" title="APIサーバーと接続できません">!</span>
+        )}
+      </div>
       {/* <button className="menuBtn" type="button" onClick={showContent2}>
         データ詳細
       </button> */}
-      <button className="menuBtn" type="button" onClick={showContent3}>
-        設備一覧
-      </button>
+      <div className="menu-btn-wrapper">
+        <button className="menuBtn" type="button" onClick={showContent3} disabled={hasEquipmentError}>
+          設備一覧
+        </button>
+        {hasEquipmentError && (
+          <span className="menu-error-mark" title="Excelを読み込めません">!</span>
+        )}
+      </div>
       {/* <button className="menuBtn" type="button" onClick={showContent4}>
         設備点検帳票
       </button> */}

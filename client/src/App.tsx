@@ -344,6 +344,7 @@ function App() {
           showContent5={showContent5}
           showContent6={showContent6}
           login={login}
+          equipmentImportMessage={equipmentImportMessage}
         />
       </aside>
       <main className="app-content-pane">

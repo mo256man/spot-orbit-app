@@ -477,420 +477,442 @@ function Content6({ map, showContent5 }: Content6Props) {
     })
   }
 
-  return (
-    <div className="content6-body">
-      <h2>工場地図ビューアー</h2>
-      <div className="map-viewer-toolbar" role="group" aria-label="画像の拡大縮小">
-        <button type="button" onClick={showContent5}>登録画像一覧に戻る</button>
+  const zoomToolbar = (
+    <div className="map-viewer-toolbar" role="group" aria-label="画像の拡大縮小">
+      <button type="button" onClick={showContent5}>登録画像一覧に戻る</button>
+      <button
+        type="button"
+        disabled={!isReady || view.zoom >= MAX_ZOOM}
+        onClick={() => zoomAt(ZOOM_STEP)}
+      >
+        拡大
+      </button>
+      <button
+        type="button"
+        disabled={!isReady || view.zoom <= MIN_ZOOM}
+        onClick={() => zoomAt(1 / ZOOM_STEP)}
+      >
+        縮小
+      </button>
+      <button
+        type="button"
+        disabled={!isReady}
+        onClick={() => {
+          if (!image) return
+          setView({
+            zoom: 1,
+            center: { x: image.naturalWidth / 2, y: image.naturalHeight / 2 },
+          })
+        }}
+      >
+        デフォルト
+      </button>
+      <span>表示倍率：{isReady ? `${Math.round(scale * 100)}%` : '—'}</span>
+    </div>
+  )
+
+  const drawingToolbar = (
+    <details className="content-collapsible">
+      <summary className="content-collapsible-summary">お絵描き</summary>
+      <fieldset className="map-drawing-toolbar" disabled={!isReady}>
+        <div className="map-viewer-toolbar" role="group" aria-label="操作モード">
+        {([
+          ['pan', '地図を移動'],
+          ['select', '選択・編集'],
+          ['rectangle', '矩形'],
+          ['text', 'テキスト'],
+        ] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tool === value}
+            onClick={() => changeTool(value)}
+          >
+            {label}
+          </button>
+        ))}
         <button
           type="button"
-          disabled={!isReady || view.zoom >= MAX_ZOOM}
-          onClick={() => zoomAt(ZOOM_STEP)}
-        >
-          拡大
-        </button>
-        <button
-          type="button"
-          disabled={!isReady || view.zoom <= MIN_ZOOM}
-          onClick={() => zoomAt(1 / ZOOM_STEP)}
-        >
-          縮小
-        </button>
-        <button
-          type="button"
-          disabled={!isReady}
+          disabled={!selected}
           onClick={() => {
-            if (!image) return
-            setView({
-              zoom: 1,
-              center: { x: image.naturalWidth / 2, y: image.naturalHeight / 2 },
-            })
+            setAnnotations((current) => current.filter((annotation) => annotation.id !== selectedId))
+            setSelectedId(null)
+            setHasUnsavedDrawChanges(true)
           }}
         >
-          デフォルト
+          選択したオブジェクトを削除
         </button>
-        <span>表示倍率：{isReady ? `${Math.round(scale * 100)}%` : '—'}</span>
-      </div>
-      <details className="content-collapsible">
-        <summary className="content-collapsible-summary">お絵描き</summary>
-        <fieldset className="map-drawing-toolbar" disabled={!isReady}>
-          <div className="map-viewer-toolbar" role="group" aria-label="操作モード">
-          {([
-            ['pan', '地図を移動'],
-            ['select', '選択・編集'],
-            ['rectangle', '矩形'],
-            ['text', 'テキスト'],
-          ] as const).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={tool === value}
-              onClick={() => changeTool(value)}
+        <button
+          type="button"
+          disabled={!isReady || isSaving}
+          onClick={() => { void saveDraws() }}
+        >
+          {isSaving ? '保存中…' : '完了（保存）'}
+        </button>
+        <button
+          type="button"
+          disabled={!isReady || hasUnsavedDrawChanges || isSaving || textEditor !== null || draft !== null}
+          onClick={exportMapWithDraws}
+        >
+          エクスポート
+        </button>
+        {saveMessage && <span role="status">{saveMessage}</span>}
+        </div>
+        <div className="map-viewer-toolbar" role="group" aria-label="重なり順">
+        <span>重なり順</span>
+        <button type="button" disabled={!selected || isFrontmost} onClick={() => moveSelected('front')}>
+          最前面へ
+        </button>
+        <button type="button" disabled={!selected || isFrontmost} onClick={() => moveSelected('forward')}>
+          前面へ
+        </button>
+        <button type="button" disabled={!selected || isBackmost} onClick={() => moveSelected('backward')}>
+          背面へ
+        </button>
+        <button type="button" disabled={!selected || isBackmost} onClick={() => moveSelected('back')}>
+          最背面へ
+        </button>
+        </div>
+        <div className="map-viewer-toolbar">
+        <div className="map-color-picker" role="group" aria-label="色">
+          <span>色</span>
+          {COLORS.map((item) => (
+            <div
+              key={item.value}
+              className="map-color-swatch"
+              role="button"
+              tabIndex={isReady ? 0 : -1}
+              aria-label={item.name}
+              aria-pressed={color === item.value}
+              aria-disabled={!isReady}
+              title={item.name}
+              style={{ backgroundColor: item.value }}
+              onClick={() => {
+                if (!isReady) return
+                setColor(item.value)
+                if (selected) {
+                  updateAnnotation(selected.id, (annotation) => ({ ...annotation, color: item.value }))
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  event.currentTarget.click()
+                }
+              }}
             >
-              {label}
-            </button>
+              {color === item.value && (
+                <span className="map-color-selected" aria-hidden="true">✓</span>
+              )}
+            </div>
           ))}
-          <button
-            type="button"
-            disabled={!selected}
-            onClick={() => {
-              setAnnotations((current) => current.filter((annotation) => annotation.id !== selectedId))
-              setSelectedId(null)
-              setHasUnsavedDrawChanges(true)
-            }}
-          >
-            選択したオブジェクトを削除
-          </button>
-          <button
-            type="button"
-            disabled={!isReady || isSaving}
-            onClick={() => { void saveDraws() }}
-          >
-            {isSaving ? '保存中…' : '完了（保存）'}
-          </button>
-          <button
-            type="button"
-            disabled={!isReady || hasUnsavedDrawChanges || isSaving || textEditor !== null || draft !== null}
-            onClick={exportMapWithDraws}
-          >
-            エクスポート
-          </button>
-          {saveMessage && <span role="status">{saveMessage}</span>}
-          </div>
-          <div className="map-viewer-toolbar" role="group" aria-label="重なり順">
-          <span>重なり順</span>
-          <button type="button" disabled={!selected || isFrontmost} onClick={() => moveSelected('front')}>
-            最前面へ
-          </button>
-          <button type="button" disabled={!selected || isFrontmost} onClick={() => moveSelected('forward')}>
-            前面へ
-          </button>
-          <button type="button" disabled={!selected || isBackmost} onClick={() => moveSelected('backward')}>
-            背面へ
-          </button>
-          <button type="button" disabled={!selected || isBackmost} onClick={() => moveSelected('back')}>
-            最背面へ
-          </button>
-          </div>
-          <div className="map-viewer-toolbar">
-          <div className="map-color-picker" role="group" aria-label="色">
-            <span>色</span>
-            {COLORS.map((item) => (
-              <div
-                key={item.value}
-                className="map-color-swatch"
-                role="button"
-                tabIndex={isReady ? 0 : -1}
-                aria-label={item.name}
-                aria-pressed={color === item.value}
-                aria-disabled={!isReady}
-                title={item.name}
-                style={{ backgroundColor: item.value }}
-                onClick={() => {
-                  if (!isReady) return
-                  setColor(item.value)
-                  if (selected) {
-                    updateAnnotation(selected.id, (annotation) => ({ ...annotation, color: item.value }))
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    event.currentTarget.click()
-                  }
-                }}
-              >
-                {color === item.value && (
-                  <span className="map-color-selected" aria-hidden="true">✓</span>
-                )}
-              </div>
-            ))}
-          </div>
-          {(tool === 'rectangle' || selected?.type === 'rectangle') && (
-            <>
-            <label>
-              矩形の描画
-              <select
-                value={filled ? 'fill' : 'outline'}
-                onChange={(event) => {
-                  const nextFilled = event.target.value === 'fill'
-                  setFilled(nextFilled)
-                  if (selected?.type === 'rectangle') {
-                    updateAnnotation(selected.id, (annotation) =>
-                      annotation.type === 'rectangle' ? { ...annotation, filled: nextFilled } : annotation,
-                    )
-                  }
-                }}
-              >
-                <option value="outline">線のみ</option>
-                <option value="fill">塗りつぶし</option>
-              </select>
-            </label>
-            <label>
-              線幅（px）
-              <input
-                className="map-stroke-width"
-                type="number"
-                min={1}
-                step={1}
-                value={strokeWidthInput}
-                aria-invalid={!isStrokeWidthValid}
-                onChange={(event) => {
-                  const value = event.target.value
-                  const nextWidth = Number(value)
-                  setStrokeWidthInput(value)
-                  if (value.trim() === '' || !Number.isSafeInteger(nextWidth) || nextWidth < 1) {
-                    setDrawingMessage('線幅は1以上の整数で指定してください。')
-                    return
-                  }
-                  setDrawingMessage('')
-                  if (selected?.type === 'rectangle') {
-                    updateAnnotation(selected.id, (annotation) =>
-                      annotation.type === 'rectangle' ? { ...annotation, strokeWidth: nextWidth } : annotation,
-                    )
-                  }
-                }}
-              />
-            </label>
-            </>
-          )}
-          {(tool === 'text' || selected?.type === 'text') && (
-            <label>
-              フォントサイズ（画像上のpx）
-              <select
-                value={fontSize}
-                onChange={(event) => {
-                  const nextSize = Number(event.target.value)
-                  setFontSize(nextSize)
-                  if (selected?.type === 'text') {
-                    updateAnnotation(selected.id, (annotation) =>
-                      annotation.type === 'text' ? { ...annotation, fontSize: nextSize } : annotation,
-                    )
-                  }
-                }}
-              >
-                {[12, 16, 24, 32, 48, 64, 96].map((value) =>
-                  <option key={value} value={value}>{value}</option>,
-                )}
-              </select>
-            </label>
-          )}
-          </div>
-        </fieldset>
-      </details>
-      <p className="map-viewer-help">
-        矩形：ドラッグで作成。テキスト：地図をクリックすると入力ボックスが表示され、その場で文字を入力します。
-        Enterまたは枠外クリックで確定、Shift+Enterで改行、Escで取り消します。
-        選択・編集：クリックで選択してドラッグで移動、テキストはダブルクリックで文字を修正できます。矩形はハンドルでサイズ変更できます。
-        「完了（保存）」でDBに保存し、次に地図を開いたときに再現します。保存せずに画面を離れると変更は消えます。未保存の変更がないときは「エクスポート」で画像として出力できます。
-      </p>
-      {drawingMessage && <p className="map-drawing-message" role="alert">{drawingMessage}</p>}
-      <p className="map-viewer-help">
-        {map
-          ? `${map.name}（${map.image_filename}）`
-          : '登録画像一覧から表示する画像を選択してください。'}
-      </p>
-      <div
-        className="map-viewer"
-        data-tool={tool}
-        ref={containerRef}
-        role="region"
-        aria-label="viewer"
-      >
-        {error && <p className="map-viewer-message" role="alert">{error}</p>}
-        {map && !image && !error && <p className="map-viewer-message" role="status">画像を読み込み中…</p>}
-        {isReady && (
-          <Stage
-            ref={stageRef}
-            width={size.width}
-            height={size.height}
-            x={size.width / 2 - view.center.x * scale}
-            y={size.height / 2 - view.center.y * scale}
-            scaleX={scale}
-            scaleY={scale}
-            draggable={tool === 'pan'}
-            onPointerDown={(event) => {
-              if (!event.evt.isPrimary || event.evt.button !== 0) return
-              if (tool === 'select') {
-                if (event.target === event.currentTarget) setSelectedId(null)
-                return
-              }
-              if (tool !== 'rectangle' && tool !== 'text') return
-              const stage = stageRef.current
-              const point = stage?.getRelativePointerPosition()
-              if (
-                !point || !image || point.x < 0 || point.y < 0 ||
-                point.x > image.naturalWidth || point.y > image.naturalHeight
-              ) return
-              if (tool === 'rectangle') {
-                if (!isStrokeWidthValid) {
+        </div>
+        {(tool === 'rectangle' || selected?.type === 'rectangle') && (
+          <>
+          <label>
+            矩形の描画
+            <select
+              value={filled ? 'fill' : 'outline'}
+              onChange={(event) => {
+                const nextFilled = event.target.value === 'fill'
+                setFilled(nextFilled)
+                if (selected?.type === 'rectangle') {
+                  updateAnnotation(selected.id, (annotation) =>
+                    annotation.type === 'rectangle' ? { ...annotation, filled: nextFilled } : annotation,
+                  )
+                }
+              }}
+            >
+              <option value="outline">線のみ</option>
+              <option value="fill">塗りつぶし</option>
+            </select>
+          </label>
+          <label>
+            線幅（px）
+            <input
+              className="map-stroke-width"
+              type="number"
+              min={1}
+              step={1}
+              value={strokeWidthInput}
+              aria-invalid={!isStrokeWidthValid}
+              onChange={(event) => {
+                const value = event.target.value
+                const nextWidth = Number(value)
+                setStrokeWidthInput(value)
+                if (value.trim() === '' || !Number.isSafeInteger(nextWidth) || nextWidth < 1) {
                   setDrawingMessage('線幅は1以上の整数で指定してください。')
                   return
                 }
-                setDraft({ start: point, end: point, color, filled, strokeWidth })
-              } else {
-                // 編集中のクリックは、blurによる確定に任せて新規の入力ボックスを開かない。
-                if (textEditor) return
-                // クリックの既定動作によるフォーカス移動で、入力ボックスが即blurされるのを防ぐ。
-                event.evt.preventDefault()
-                openTextEditor({ id: null, x: point.x, y: point.y, value: '' })
-              }
-            }}
-            onPointerMove={() => {
-              if (!draft) return
-              const point = imagePointer()
-              if (point) setDraft({ ...draft, end: point })
-            }}
-            onPointerUp={finishRectangle}
-            onPointerLeave={finishRectangle}
-            onPointerCancel={() => setDraft(null)}
-            onDragEnd={(event) => {
-              if (event.target !== event.currentTarget) return
-              const stage = event.currentTarget
-              setView((current) => ({
-                ...current,
-                center: {
-                  x: (size.width / 2 - stage.x()) / scale,
-                  y: (size.height / 2 - stage.y()) / scale,
-                },
-              }))
-            }}
-            onWheel={(event) => {
-              event.evt.preventDefault()
-              if (draft) return
-              if (event.evt.deltaY === 0) return
-              const point = event.target.getStage()?.getPointerPosition()
-              if (!point) return
-              const factor = event.evt.deltaY > 0 ? 1 / ZOOM_STEP : ZOOM_STEP
-              zoomAt(event.evt.ctrlKey ? 1 / factor : factor, point)
-            }}
-          >
-            <Layer name="map-background" listening={false}>
-              <KonvaImage image={image} />
-            </Layer>
-            <Layer name="map-annotations">
-              {annotations.map((annotation) => {
-                const common = {
-                  id: annotation.id,
-                  x: annotation.x,
-                  y: annotation.y,
-                  draggable: tool === 'select',
-                  listening: tool === 'select',
-                  onPointerDown: (event: Konva.KonvaEventObject<PointerEvent>) => {
-                    event.cancelBubble = true
-                    selectAnnotation(annotation)
-                  },
-                  onDragEnd: (event: Konva.KonvaEventObject<DragEvent>) => {
-                    const node = event.target
-                    updateAnnotation(annotation.id, (item) => ({ ...item, x: node.x(), y: node.y() }))
-                  },
+                setDrawingMessage('')
+                if (selected?.type === 'rectangle') {
+                  updateAnnotation(selected.id, (annotation) =>
+                    annotation.type === 'rectangle' ? { ...annotation, strokeWidth: nextWidth } : annotation,
+                  )
                 }
-                return annotation.type === 'rectangle' ? (
-                  <Rect
-                    key={annotation.id}
-                    {...common}
-                    width={annotation.width}
-                    height={annotation.height}
-                    fill={annotation.filled ? annotation.color : undefined}
-                    stroke={annotation.color}
-                    strokeWidth={annotation.strokeWidth}
-                    strokeScaleEnabled={false}
-                    onTransformEnd={(event) => {
-                      const node = event.target
-                      const width = Math.max(1, annotation.width * node.scaleX())
-                      const height = Math.max(1, annotation.height * node.scaleY())
-                      node.scaleX(1)
-                      node.scaleY(1)
-                      updateAnnotation(annotation.id, (item) => item.type === 'rectangle'
-                        ? { ...item, x: node.x(), y: node.y(), width, height }
-                        : item,
-                      )
-                    }}
-                  />
-                ) : (
-                  <Text
-                    key={annotation.id}
-                    {...common}
-                    text={annotation.text}
-                    fontSize={annotation.fontSize}
-                    fontFamily="sans-serif"
-                    fill={annotation.color}
-                    visible={textEditor?.id !== annotation.id}
-                    onDblClick={() => openTextEditor({
-                      id: annotation.id,
-                      x: annotation.x,
-                      y: annotation.y,
-                      value: annotation.text,
-                    })}
-                    onDblTap={() => openTextEditor({
-                      id: annotation.id,
-                      x: annotation.x,
-                      y: annotation.y,
-                      value: annotation.text,
-                    })}
-                  />
-                )
-              })}
-              {draft && (
-                <Rect
-                  {...rectangleBounds(draft.start, draft.end)}
-                  fill={draft.filled ? draft.color : undefined}
-                  stroke={draft.color}
-                  strokeWidth={draft.strokeWidth}
-                  strokeScaleEnabled={false}
-                  listening={false}
-                />
+              }}
+            />
+          </label>
+          </>
+        )}
+        {(tool === 'text' || selected?.type === 'text') && (
+          <label>
+            フォントサイズ（画像上のpx）
+            <select
+              value={fontSize}
+              onChange={(event) => {
+                const nextSize = Number(event.target.value)
+                setFontSize(nextSize)
+                if (selected?.type === 'text') {
+                  updateAnnotation(selected.id, (annotation) =>
+                    annotation.type === 'text' ? { ...annotation, fontSize: nextSize } : annotation,
+                  )
+                }
+              }}
+            >
+              {[12, 16, 24, 32, 48, 64, 96].map((value) =>
+                <option key={value} value={value}>{value}</option>,
               )}
-              <Transformer
-                ref={transformerRef}
-                rotateEnabled={false}
-                flipEnabled={false}
-                keepRatio={false}
-                resizeEnabled={selected?.type === 'rectangle'}
-                boundBoxFunc={(previous, next) =>
-                  next.width < 4 || next.height < 4 ? previous : next
-                }
+            </select>
+          </label>
+        )}
+        </div>
+      </fieldset>
+    </details>
+  )
+
+  const instructionHelp = (
+    <p className="map-viewer-help">
+      矩形：ドラッグで作成。テキスト：地図をクリックすると入力ボックスが表示され、その場で文字を入力します。
+      Enterまたは枠外クリックで確定、Shift+Enterで改行、Escで取り消します。
+      選択・編集：クリックで選択してドラッグで移動、テキストはダブルクリックで文字を修正できます。矩形はハンドルでサイズ変更できます。
+      「完了（保存）」でDBに保存し、次に地図を開いたときに再現します。保存せずに画面を離れると変更は消えます。未保存の変更がないときは「エクスポート」で画像として出力できます。
+    </p>
+  )
+
+  const drawingError = (
+    drawingMessage && <p className="map-drawing-message" role="alert">{drawingMessage}</p>
+  )
+
+  const mapInfo = (
+    <p className="map-viewer-help">
+      {map
+        ? `${map.name}（${map.image_filename}）`
+        : '登録画像一覧から表示する画像を選択してください。'}
+    </p>
+  )
+
+  const mapViewerMain = (
+    <div
+      className="map-viewer"
+      data-tool={tool}
+      ref={containerRef}
+      role="region"
+      aria-label="viewer"
+    >
+      {error && <p className="map-viewer-message" role="alert">{error}</p>}
+      {map && !image && !error && <p className="map-viewer-message" role="status">画像を読み込み中…</p>}
+      {isReady && (
+        <Stage
+          ref={stageRef}
+          width={size.width}
+          height={size.height}
+          x={size.width / 2 - view.center.x * scale}
+          y={size.height / 2 - view.center.y * scale}
+          scaleX={scale}
+          scaleY={scale}
+          draggable={tool === 'pan'}
+          onPointerDown={(event) => {
+            if (!event.evt.isPrimary || event.evt.button !== 0) return
+            if (tool === 'select') {
+              if (event.target === event.currentTarget) setSelectedId(null)
+              return
+            }
+            if (tool !== 'rectangle' && tool !== 'text') return
+            const stage = stageRef.current
+            const point = stage?.getRelativePointerPosition()
+            if (
+              !point || !image || point.x < 0 || point.y < 0 ||
+              point.x > image.naturalWidth || point.y > image.naturalHeight
+            ) return
+            if (tool === 'rectangle') {
+              if (!isStrokeWidthValid) {
+                setDrawingMessage('線幅は1以上の整数で指定してください。')
+                return
+              }
+              setDraft({ start: point, end: point, color, filled, strokeWidth })
+            } else {
+              // 編集中のクリックは、blurによる確定に任せて新規の入力ボックスを開かない。
+              if (textEditor) return
+              // クリックの既定動作によるフォーカス移動で、入力ボックスが即blurされるのを防ぐ。
+              event.evt.preventDefault()
+              openTextEditor({ id: null, x: point.x, y: point.y, value: '' })
+            }
+          }}
+          onPointerMove={() => {
+            if (!draft) return
+            const point = imagePointer()
+            if (point) setDraft({ ...draft, end: point })
+          }}
+          onPointerUp={finishRectangle}
+          onPointerLeave={finishRectangle}
+          onPointerCancel={() => setDraft(null)}
+          onDragEnd={(event) => {
+            if (event.target !== event.currentTarget) return
+            const stage = event.currentTarget
+            setView((current) => ({
+              ...current,
+              center: {
+                x: (size.width / 2 - stage.x()) / scale,
+                y: (size.height / 2 - stage.y()) / scale,
+              },
+            }))
+          }}
+          onWheel={(event) => {
+            event.evt.preventDefault()
+            if (draft) return
+            if (event.evt.deltaY === 0) return
+            const point = event.target.getStage()?.getPointerPosition()
+            if (!point) return
+            const factor = event.evt.deltaY > 0 ? 1 / ZOOM_STEP : ZOOM_STEP
+            zoomAt(event.evt.ctrlKey ? 1 / factor : factor, point)
+          }}
+        >
+          <Layer name="map-background" listening={false}>
+            <KonvaImage image={image} />
+          </Layer>
+          <Layer name="map-annotations">
+            {annotations.map((annotation) => {
+              const common = {
+                id: annotation.id,
+                x: annotation.x,
+                y: annotation.y,
+                draggable: tool === 'select',
+                listening: tool === 'select',
+                onPointerDown: (event: Konva.KonvaEventObject<PointerEvent>) => {
+                  event.cancelBubble = true
+                  selectAnnotation(annotation)
+                },
+                onDragEnd: (event: Konva.KonvaEventObject<DragEvent>) => {
+                  const node = event.target
+                  updateAnnotation(annotation.id, (item) => ({ ...item, x: node.x(), y: node.y() }))
+                },
+              }
+              return annotation.type === 'rectangle' ? (
+                <Rect
+                  key={annotation.id}
+                  {...common}
+                  width={annotation.width}
+                  height={annotation.height}
+                  fill={annotation.filled ? annotation.color : undefined}
+                  stroke={annotation.color}
+                  strokeWidth={annotation.strokeWidth}
+                  strokeScaleEnabled={false}
+                  onTransformEnd={(event) => {
+                    const node = event.target
+                    const width = Math.max(1, annotation.width * node.scaleX())
+                    const height = Math.max(1, annotation.height * node.scaleY())
+                    node.scaleX(1)
+                    node.scaleY(1)
+                    updateAnnotation(annotation.id, (item) => item.type === 'rectangle'
+                      ? { ...item, x: node.x(), y: node.y(), width, height }
+                      : item,
+                    )
+                  }}
+                />
+              ) : (
+                <Text
+                  key={annotation.id}
+                  {...common}
+                  text={annotation.text}
+                  fontSize={annotation.fontSize}
+                  fontFamily="sans-serif"
+                  fill={annotation.color}
+                  visible={textEditor?.id !== annotation.id}
+                  onDblClick={() => openTextEditor({
+                    id: annotation.id,
+                    x: annotation.x,
+                    y: annotation.y,
+                    value: annotation.text,
+                  })}
+                  onDblTap={() => openTextEditor({
+                    id: annotation.id,
+                    x: annotation.x,
+                    y: annotation.y,
+                    value: annotation.text,
+                  })}
+                />
+              )
+            })}
+            {draft && (
+              <Rect
+                {...rectangleBounds(draft.start, draft.end)}
+                fill={draft.filled ? draft.color : undefined}
+                stroke={draft.color}
+                strokeWidth={draft.strokeWidth}
+                strokeScaleEnabled={false}
+                listening={false}
               />
-            </Layer>
-          </Stage>
-        )}
-        {isReady && textEditor && (
-          <textarea
-            className="map-text-editor"
-            wrap="off"
-            style={{
-              left: `${size.width / 2 - view.center.x * scale + textEditor.x * scale}px`,
-              top: `${size.height / 2 - view.center.y * scale + textEditor.y * scale}px`,
-              fontSize: `${fontSize * scale}px`,
-              color,
-            }}
-            value={textEditor.value}
-            ref={(element) => {
-              if (!element) return
-              resizeTextEditor(element)
-              if (document.activeElement !== element) {
-                // クリックの残りの処理が終わってからフォーカスする。
-                window.setTimeout(() => element.focus(), 0)
+            )}
+            <Transformer
+              ref={transformerRef}
+              rotateEnabled={false}
+              flipEnabled={false}
+              keepRatio={false}
+              resizeEnabled={selected?.type === 'rectangle'}
+              boundBoxFunc={(previous, next) =>
+                next.width < 4 || next.height < 4 ? previous : next
               }
-            }}
-            onChange={(event) => {
-              const { value } = event.target
-              setTextEditor((current) => (current ? { ...current, value } : current))
-              resizeTextEditor(event.target)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault()
-                event.currentTarget.blur()
-              } else if (event.key === 'Escape') {
-                event.preventDefault()
-                cancelTextEditor()
-              }
-            }}
-            onBlur={commitTextEditor}
-          />
-        )}
-      </div>
+            />
+          </Layer>
+        </Stage>
+      )}
+      {isReady && textEditor && (
+        <textarea
+          className="map-text-editor"
+          wrap="off"
+          style={{
+            left: `${size.width / 2 - view.center.x * scale + textEditor.x * scale}px`,
+            top: `${size.height / 2 - view.center.y * scale + textEditor.y * scale}px`,
+            fontSize: `${fontSize * scale}px`,
+            color,
+          }}
+          value={textEditor.value}
+          ref={(element) => {
+            if (!element) return
+            resizeTextEditor(element)
+            if (document.activeElement !== element) {
+              window.setTimeout(() => element.focus(), 0)
+            }
+          }}
+          onChange={(event) => {
+            const { value } = event.target
+            setTextEditor((current) => (current ? { ...current, value } : current))
+            resizeTextEditor(event.target)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault()
+              event.currentTarget.blur()
+            } else if (event.key === 'Escape') {
+              event.preventDefault()
+              cancelTextEditor()
+            }
+          }}
+          onBlur={commitTextEditor}
+        />
+      )}
+    </div>
+  )
+
+  return (
+    <div className="content6">
+      {zoomToolbar}
+      {drawingToolbar}
+      {instructionHelp}
+      {drawingError}
+      {mapInfo}
+      {mapViewerMain}
     </div>
   )
 }

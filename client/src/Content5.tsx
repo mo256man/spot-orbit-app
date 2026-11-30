@@ -195,143 +195,163 @@ function Content5({ onMapClick }: Content5Props) {
     }
   }
 
+  const metaDataDialog = (
+    <MapMetadataDialog
+      isOpen={editingMap !== null}
+      title="地図情報を修正"
+      name={editName}
+      description={editDescription}
+      busy={isUpdatingMap}
+      onNameChange={setEditName}
+      onDescriptionChange={setEditDescription}
+      onCancel={() => setEditingMap(null)}
+      onConfirm={() => { void updateMapMetadata() }}
+    />
+  )
+
+  const confirmDialog = (
+    <ConfirmDialog
+      isOpen={deletingMap !== null}
+      title="画像を削除しますか？"
+      message={
+        deletingMap
+          ? `「${deletingMap.name}」（${deletingMap.image_filename}）を削除します。`
+          : ''
+      }
+      confirmLabel="OK"
+      cancelLabel="キャンセル"
+      busy={isDeletingMap}
+      onCancel={() => setDeletingMap(null)}
+      onConfirm={() => {
+        if (!deletingMap) return
+        void deleteMap(deletingMap)
+      }}
+    />
+  )
+
+  const uploadArea = (
+    <details className="content-collapsible">
+      <summary className="content-collapsible-summary">地図をアップロード</summary>
+      <form className="map-upload-form" onSubmit={upload} aria-busy={isUploading}>
+        <label htmlFor="map-name">名前（必須）</label>
+        <input
+          id="map-name"
+          type="text"
+          value={name}
+          required
+          disabled={isUploading}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <label htmlFor="map-description">説明</label>
+        <textarea
+          id="map-description"
+          rows={4}
+          value={description}
+          disabled={isUploading}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+        <label htmlFor="map-image">アップロードする画像</label>
+        <p id="map-image-help">PNG・JPEG形式、1枚10MiB以下。同名ファイルは確認後に上書きします。</p>
+        <input
+          id="map-image"
+          type="file"
+          accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+          aria-describedby="map-image-help"
+          required
+          disabled={isUploading}
+          onChange={(event) => {
+            setFile(event.target.files?.[0] ?? null)
+            setError('')
+            setMessage('')
+          }}
+        />
+        <button type="submit" disabled={!file || !name.trim() || isUploading}>
+          {isUploading ? 'アップロード中…' : 'アップロード'}
+        </button>
+      </form>
+    </details>
+  )
+
+  const mapList = (
+    <div className="map-list-scroll">
+      <table className="map-list-table" aria-labelledby="map-list-title">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">名前</th>
+            <th scope="col">説明</th>
+            <th scope="col">ファイル名</th>
+            <th scope="col">サイズ</th>
+            <th scope="col">登録時刻</th>
+            <th scope="col">更新時刻</th>
+            <th scope="col">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {maps.map((map) => (
+            <tr key={map.id}>
+              <td>{map.id}</td>
+              <td>{map.name}</td>
+              <td className="map-list-description">{map.description ?? '—'}</td>
+              <td>{map.image_filename}</td>
+              <td>{`${map.image_width}*${map.image_height}`}</td>
+              <td>{map.created_at}</td>
+              <td>{map.updated_at}</td>
+              <td className="map-list-actions">
+                <button type="button" onClick={() => onMapClick(map)}>地図編集</button>
+                <button
+                  type="button"
+                  disabled={isUpdatingMap}
+                  onClick={() => startMapEdit(map)}
+                >
+                  修正
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingMap}
+                  onClick={() => setDeletingMap(map)}
+                >
+                  削除
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+
+  const mapSection = (
+    <section className="map-list" aria-labelledby="map-list-title" aria-busy={isLoadingMaps}>
+      <div className="map-list-heading">
+        <h3 id="map-list-title">登録画像一覧</h3>
+        <button
+          type="button"
+          disabled={isLoadingMaps || isUploading || isDeletingMap || isUpdatingMap}
+          onClick={() => setMapsVersion((version) => version + 1)}
+        >
+          再読み込み
+        </button>
+      </div>
+      {isLoadingMaps && <p role="status">画像一覧を読み込み中…</p>}
+      {mapsError && <p role="alert">{mapsError}</p>}
+      {!isLoadingMaps && !mapsError && (
+        maps.length === 0 ? <p>登録された画像はありません。</p> : (
+          mapList
+        )
+      )}
+    </section>
+  )
+
   return (
     <div className="content5-body">
       <h2>工場地図</h2>
-      <details className="content-collapsible">
-        <summary className="content-collapsible-summary">地図をアップロード</summary>
-        <form className="map-upload-form" onSubmit={upload} aria-busy={isUploading}>
-          <label htmlFor="map-name">名前（必須）</label>
-          <input
-            id="map-name"
-            type="text"
-            value={name}
-            required
-            disabled={isUploading}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <label htmlFor="map-description">説明</label>
-          <textarea
-            id="map-description"
-            rows={4}
-            value={description}
-            disabled={isUploading}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <label htmlFor="map-image">アップロードする画像</label>
-          <p id="map-image-help">PNG・JPEG形式、1枚10MiB以下。同名ファイルは確認後に上書きします。</p>
-          <input
-            id="map-image"
-            type="file"
-            accept=".png,.jpg,.jpeg,image/png,image/jpeg"
-            aria-describedby="map-image-help"
-            required
-            disabled={isUploading}
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null)
-              setError('')
-              setMessage('')
-            }}
-          />
-          <button type="submit" disabled={!file || !name.trim() || isUploading}>
-            {isUploading ? 'アップロード中…' : 'アップロード'}
-          </button>
-        </form>
-      </details>
+      {uploadArea}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      <section className="map-list" aria-labelledby="map-list-title" aria-busy={isLoadingMaps}>
-        <div className="map-list-heading">
-          <h3 id="map-list-title">登録画像一覧</h3>
-          <button
-            type="button"
-            disabled={isLoadingMaps || isUploading || isDeletingMap || isUpdatingMap}
-            onClick={() => setMapsVersion((version) => version + 1)}
-          >
-            再読み込み
-          </button>
-        </div>
-        {isLoadingMaps && <p role="status">画像一覧を読み込み中…</p>}
-        {mapsError && <p role="alert">{mapsError}</p>}
-        {!isLoadingMaps && !mapsError && (
-          maps.length === 0 ? <p>登録された画像はありません。</p> : (
-            <div className="map-list-scroll">
-              <table className="map-list-table" aria-labelledby="map-list-title">
-                <thead>
-                  <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">名前</th>
-                    <th scope="col">説明</th>
-                    <th scope="col">ファイル名</th>
-                    <th scope="col">サイズ</th>
-                    <th scope="col">登録時刻</th>
-                    <th scope="col">更新時刻</th>
-                    <th scope="col">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {maps.map((map) => (
-                    <tr key={map.id}>
-                      <td>{map.id}</td>
-                      <td>{map.name}</td>
-                      <td className="map-list-description">{map.description ?? '—'}</td>
-                      <td>{map.image_filename}</td>
-                      <td>{`${map.image_width}*${map.image_height}`}</td>
-                      <td>{map.created_at}</td>
-                      <td>{map.updated_at}</td>
-                      <td className="map-list-actions">
-                        <button type="button" onClick={() => onMapClick(map)}>地図編集</button>
-                        <button
-                          type="button"
-                          disabled={isUpdatingMap}
-                          onClick={() => startMapEdit(map)}
-                        >
-                          修正
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isDeletingMap}
-                          onClick={() => setDeletingMap(map)}
-                        >
-                          削除
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        )}
-      </section>
-      <MapMetadataDialog
-        isOpen={editingMap !== null}
-        title="地図情報を修正"
-        name={editName}
-        description={editDescription}
-        busy={isUpdatingMap}
-        onNameChange={setEditName}
-        onDescriptionChange={setEditDescription}
-        onCancel={() => setEditingMap(null)}
-        onConfirm={() => { void updateMapMetadata() }}
-      />
-      <ConfirmDialog
-        isOpen={deletingMap !== null}
-        title="画像を削除しますか？"
-        message={
-          deletingMap
-            ? `「${deletingMap.name}」（${deletingMap.image_filename}）を削除します。`
-            : ''
-        }
-        confirmLabel="OK"
-        cancelLabel="キャンセル"
-        busy={isDeletingMap}
-        onCancel={() => setDeletingMap(null)}
-        onConfirm={() => {
-          if (!deletingMap) return
-          void deleteMap(deletingMap)
-        }}
-      />
+      {mapSection}
+      {metaDataDialog}
+      {confirmDialog}
     </div>
   )
 }
